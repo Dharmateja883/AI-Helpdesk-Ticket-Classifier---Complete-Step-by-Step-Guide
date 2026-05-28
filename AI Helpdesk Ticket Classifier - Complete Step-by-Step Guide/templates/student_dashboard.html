@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - AI Helpdesk Ticket Classifier</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+    <!-- Top Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="/">
+                <i class="fas fa-headset me-2 text-warning"></i>AI Ticket Classifier
+            </a>
+            <div class="d-flex gap-2 align-items-center">
+                <span class="navbar-text text-white-75 me-2"><i class="fas fa-user-circle me-1"></i>{{ session.get('full_name', '') }}</span>
+                <a href="/logout" class="btn btn-outline-light btn-sm">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Sidebar -->
+    <div class="dashboard-sidebar">
+        <div class="p-3">
+            <div class="text-white fw-bold mb-3 text-uppercase tracking-wider small"><i class="fas fa-bars me-2 text-warning"></i>Agent Menu</div>
+            <a class="sidebar-link active" href="/student/dashboard">
+                <i class="fas fa-chart-line"></i> Dashboard
+            </a>
+            {% if session.get('role') in ['admin', 'placement_officer'] %}
+            <a class="sidebar-link" href="/admin/dashboard">
+                <i class="fas fa-shield-alt"></i> Admin Dashboard
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="dashboard-main">
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="mb-4">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% endwith %}
+
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+            <div>
+                <h2 class="fw-bold mb-1"><i class="fas fa-laptop-code text-primary me-2"></i>Agent Workspace</h2>
+                <div class="text-muted">Welcome back, {{ profile['full_name'] }} ({{ profile['email'] }})</div>
+            </div>
+            <div class="bg-white px-3 py-2 rounded-4 shadow-sm border">
+                <span class="text-muted fw-semibold">Agent ID:</span>
+                <span class="badge bg-secondary rounded-pill py-2 px-3 fw-bold ms-1">{{ profile['roll_number'] }}</span>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Left Side: Profile Stats, Skills & Upload -->
+            <div class="col-lg-4">
+                <!-- Profile and Readiness Score -->
+                <div class="card shadow-sm border-0 rounded-4 p-4 mb-4 text-center bg-white">
+                    <h5 class="fw-bold mb-3 text-start"><i class="fas fa-user-check me-2 text-success"></i>Performance Index</h5>
+                    <div class="readiness-gauge mb-3 {% if profile['readiness_score'] >= 75 %}readiness-high{% elif profile['readiness_score'] >= 50 %}readiness-medium{% else %}readiness-low{% endif %}">
+                        <span class="readiness-score-number">{{ "%.0f"|format(profile['readiness_score']) }}%</span>
+                        <span class="readiness-score-text">Readiness</span>
+                    </div>
+                    <h6 class="fw-bold text-muted text-uppercase mb-1">Queue Placement Status</h6>
+                    <div class="fs-5 fw-bold text-primary mb-3">
+                        <span class="badge bg-primary px-3 py-2 rounded-pill"><i class="fas fa-check-circle me-1"></i>{{ profile['placement_status'].upper() }}</span>
+                    </div>
+                    <div class="border-top pt-3 d-flex justify-content-around text-start">
+                        <div>
+                            <small class="text-muted d-block">Resolution Rate</small>
+                            <strong class="fs-5">{{ profile['cgpa'] or '0.0' }}</strong>
+                        </div>
+                        <div class="border-start"></div>
+                        <div>
+                            <small class="text-muted d-block">Pending Tickets</small>
+                            <strong class="fs-5 text-danger">{{ profile['backlogs'] or '0' }}</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Skill Profile -->
+                <div class="card shadow-sm border-0 rounded-4 p-4 mb-4 bg-white">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0"><i class="fas fa-star me-2 text-warning"></i>Expertise Domain</h5>
+                        <span class="badge bg-light text-dark border rounded-pill">{{ skills|length }} Skills</span>
+                    </div>
+                    {% if skills %}
+                        <div class="mb-3">
+                            {% for skill in skills %}
+                                <div class="skill-bar-container">
+                                    <div class="skill-bar-label">
+                                        <span class="fw-semibold">{{ skill['skill_name'] }}</span>
+                                        <span class="text-muted text-uppercase small">{{ skill['proficiency_level'] }}</span>
+                                    </div>
+                                    <div class="skill-bar">
+                                        <div class="skill-bar-fill" style="width: {% if skill['proficiency_level'] == 'expert' %}100%{% elif skill['proficiency_level'] == 'intermediate' %}70%{% else %}40%{% endif %}"></div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="alert alert-light border text-muted py-3 text-center mb-0">
+                            <i class="fas fa-info-circle me-1"></i> No expertise domains added yet. Upload your profile/resume to auto-detect skills.
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Upload Profile/Resume -->
+                <div class="card shadow-sm border-0 rounded-4 p-4 bg-white">
+                    <h5 class="fw-bold mb-3"><i class="fas fa-file-upload me-2 text-primary"></i>Sync Resume/Profile</h5>
+                    <p class="text-muted small">Upload your resume to automatically parse skills and match with ticket queues.</p>
+                    <form action="/student/upload-resume" method="POST" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <input class="form-control rounded-3" type="file" name="resume" accept=".pdf,.docx" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 rounded-pill fw-bold shadow-sm"><i class="fas fa-sync-alt me-1"></i>Analyze & Update</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Right Side: Job Matches & Test Results -->
+            <div class="col-lg-8">
+                <!-- Notifications -->
+                {% if notifications %}
+                <div class="card shadow-sm border-0 rounded-4 p-4 mb-4 bg-white border-start border-warning border-4">
+                    <h5 class="fw-bold mb-3 text-warning"><i class="fas fa-bell me-2"></i>Active Operational Notices</h5>
+                    <div class="row g-3">
+                        {% for n in notifications %}
+                            <div class="col-12 border-bottom pb-2 last-border-none">
+                                <div class="fw-bold">{{ n['title'] }}</div>
+                                <div class="text-muted small">{{ n['message'] }}</div>
+                                <div class="text-muted small text-end"><i class="far fa-clock me-1"></i>{{ n['created_at'] }}</div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- AI Queue Recommendations -->
+                <div class="card shadow-sm border-0 rounded-4 p-4 mb-4 bg-white">
+                    <h5 class="fw-bold mb-3"><i class="fas fa-robot text-primary me-2"></i>AI Support Queue Matchmaking</h5>
+                    <p class="text-muted">Dynamic ticketing queue recommendations based on your skills and resolution rate.</p>
+                    
+                    {% if recommendations %}
+                        {% for r in recommendations %}
+                            <div class="card job-match-card p-3 border">
+                                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                                    <div>
+                                        <h6 class="fw-bold mb-1 fs-5 text-dark">{{ r['job_title'] }}</h6>
+                                        <div class="text-primary fw-semibold mb-2"><i class="fas fa-building me-1"></i>{{ r['company_name'] }}</div>
+                                        <div>
+                                            <span class="badge bg-light text-dark border me-2"><i class="fas fa-coins text-warning me-1"></i>Rating: {{ r['salary_lpa'] }} Avg</span>
+                                        </div>
+                                    </div>
+                                    <div class="text-center">
+                                        <div class="match-badge {% if r['match_percentage'] >= 75 %}match-high{% elif r['match_percentage'] >= 50 %}match-medium{% else %}match-low{% endif %} mb-1">
+                                            {{ r['match_percentage'] }}%
+                                        </div>
+                                        <small class="text-muted fw-bold d-block">Queue Match</small>
+                                    </div>
+                                </div>
+                                
+                                <!-- Missing skills warning if any -->
+                                {% if r['missing_skills'] %}
+                                    <div class="mt-3 bg-light p-2 rounded-3 border">
+                                        <small class="text-danger fw-bold"><i class="fas fa-exclamation-triangle me-1"></i>Recommended skill focus areas:</small>
+                                        <div class="d-flex gap-1 flex-wrap mt-1">
+                                            {% set missing = r['missing_skills']|json_loads if r['missing_skills'] is string else r['missing_skills'] %}
+                                            {% for s in missing %}
+                                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">{{ s }}</span>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                {% else %}
+                                    <div class="mt-3 bg-success-subtle p-2 rounded-3 border">
+                                        <small class="text-success fw-bold"><i class="fas fa-check-circle me-1"></i>You meet 100% of required domain knowledge!</small>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="alert alert-light border text-muted py-4 text-center mb-0">
+                            <i class="fas fa-robot fa-2x mb-2 d-block text-muted"></i>
+                            No matching operational queues found yet. Update your skills to trigger AI classification.
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Test & Training Certifications -->
+                <div class="card shadow-sm border-0 rounded-4 p-4 bg-white">
+                    <h5 class="fw-bold mb-3"><i class="fas fa-graduation-cap text-success me-2"></i>Training & Certification Records</h5>
+                    
+                    {% if test_results %}
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Evaluation Name</th>
+                                        <th>Category</th>
+                                        <th>Score</th>
+                                        <th>Completed On</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                {% for t in test_results %}
+                                    <tr>
+                                        <td class="fw-bold">{{ t['test_name'] }}</td>
+                                        <td><span class="badge bg-light text-dark border">{{ t['test_category'] }}</span></td>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <span class="fw-bold">{{ t['score_percentage'] }}%</span>
+                                                <div class="progress" style="width: 60px; height: 6px;">
+                                                    <div class="progress-bar {% if t['score_percentage'] >= 75 %}bg-success{% elif t['score_percentage'] >= 50 %}bg-warning{% else %}bg-danger{% endif %}" role="progressbar" style="width: {{ t['score_percentage'] }}%"></div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="text-muted small">{{ t['taken_on'] }}</td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="alert alert-light border text-muted py-4 text-center mb-0">
+                            <i class="fas fa-clipboard-list fa-2x mb-2 d-block text-muted"></i>
+                            No operational certifications completed yet.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

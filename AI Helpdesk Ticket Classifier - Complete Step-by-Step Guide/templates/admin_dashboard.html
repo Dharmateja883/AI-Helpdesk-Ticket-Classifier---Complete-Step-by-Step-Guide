@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - AI Helpdesk Ticket Classifier</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+    <!-- Top Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="/">
+                <i class="fas fa-headset me-2 text-warning"></i>AI Ticket Classifier
+            </a>
+            <div class="d-flex gap-2">
+                <span class="navbar-text text-white-75">{{ session.get('full_name', '') }}</span>
+                <a href="/logout" class="btn btn-outline-light">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="dashboard-sidebar">
+        <div class="p-3">
+            <div class="text-white fw-bold mb-3">Admin Menu</div>
+            <a class="sidebar-link active" href="/admin/dashboard">
+                <i class="fas fa-chart-line"></i> Dashboard
+            </a>
+            <a class="sidebar-link" href="/student/dashboard">
+                <i class="fas fa-user-graduate"></i> Student Dashboard
+            </a>
+        </div>
+    </div>
+
+    <div class="dashboard-main">
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="mb-3">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% endwith %}
+
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+            <div>
+                <h2 class="fw-bold mb-1">Admin Dashboard</h2>
+                <div class="text-muted">Overview of student placement readiness and stats.</div>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="row g-3">
+            <div class="col-md-3">
+                <div class="stat-card stat-card-blue">
+                    <div class="stat-icon"><i class="fas fa-users"></i></div>
+                    <div class="stat-number">{{ total_students }}</div>
+                    <div class="stat-label">Total Students</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card stat-card-green">
+                    <div class="stat-icon"><i class="fas fa-briefcase"></i></div>
+                    <div class="stat-number">{{ (placement_stats | selectattr('placement_status','equalto','placed') | list | length) if false else '' }}</div>
+                    <div class="stat-label">(Placed breakdown)</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card stat-card-orange">
+                    <div class="stat-icon"><i class="fas fa-hourglass-half"></i></div>
+                    <div class="stat-number">{{ (placement_stats | list | length) }}</div>
+                    <div class="stat-label">Placement Status Types</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card stat-card-red">
+                    <div class="stat-icon"><i class="fas fa-building"></i></div>
+                    <div class="stat-number">{{ dept_stats | length }}</div>
+                    <div class="stat-label">Departments</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Placement Stats Table + Department Stats -->
+        <div class="row g-4 mt-1">
+            <div class="col-lg-6">
+                <div class="card shadow-sm border-0 rounded-4">
+                    <div class="card-header bg-dark text-white">
+                        <i class="fas fa-chart-pie me-2"></i>Placement Status Breakdown
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Status</th>
+                                        <th>Count</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                {% for row in placement_stats %}
+                                    <tr>
+                                        <td>{{ row['placement_status'] }}</td>
+                                        <td>{{ row['count'] }}</td>
+                                    </tr>
+                                {% else %}
+                                    <tr><td colspan="2" class="text-muted">No data available.</td></tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="card shadow-sm border-0 rounded-4">
+                    <div class="card-header bg-dark text-white">
+                        <i class="fas fa-building me-2"></i>Department-wise Stats
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Department</th>
+                                        <th>Total</th>
+                                        <th>Avg CGPA</th>
+                                        <th>Placed</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                {% for row in dept_stats %}
+                                    <tr>
+                                        <td>{{ row['department'] }}</td>
+                                        <td>{{ row['total'] }}</td>
+                                        <td>{{ row['avg_cgpa'] }}</td>
+                                        <td>{{ row['placed'] }}</td>
+                                    </tr>
+                                {% else %}
+                                    <tr><td colspan="4" class="text-muted">No data available.</td></tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Companies + Top Students -->
+        <div class="row g-4 mt-1">
+            <div class="col-lg-6">
+                <div class="card shadow-sm border-0 rounded-4">
+                    <div class="card-header bg-dark text-white">
+                        <i class="fas fa-building me-2"></i>Recent Companies
+                    </div>
+                    <div class="card-body">
+                        {% if recent_companies %}
+                            <div class="row g-3">
+                                {% for c in recent_companies %}
+                                    <div class="col-12">
+                                        <div class="p-3 border rounded-4 bg-white">
+                                            <div class="fw-bold">{{ c['company_name'] }}</div>
+                                            <div class="text-muted">{{ c.get('company_type','') }}</div>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="text-muted">No recent companies found.</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="card shadow-sm border-0 rounded-4">
+                    <div class="card-header bg-dark text-white">
+                        <i class="fas fa-medal me-2"></i>Top Performing Students
+                    </div>
+                    <div class="card-body">
+                        {% if top_students %}
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th>Name</th>
+                                            <th>CGPA</th>
+                                            <th>Department</th>
+                                            <th>Readiness</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                    {% for s in top_students %}
+                                        <tr>
+                                            <td>{{ s['full_name'] }}</td>
+                                            <td>{{ s['cgpa'] }}</td>
+                                            <td>{{ s['department'] }}</td>
+                                            <td>{{ s['readiness_score'] }}</td>
+                                            <td>
+                                                <span class="badge bg-info text-dark">{{ s['placement_status'] }}</span>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <div class="text-muted">No student data available.</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+
